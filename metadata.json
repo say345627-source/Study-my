@@ -1,0 +1,6 @@
+{
+  "name": "منهاج سوريا التعليمي",
+  "description": "تطبيق تعليمي لطلاب الصف التاسع والبكالوريا مع دروس يوتيوب وتتبع التقدم",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
