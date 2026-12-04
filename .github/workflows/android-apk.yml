@@ -30,6 +30,9 @@ jobs:
       - name: Install Android platform and build tools
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Create debug signing key
+        run: keytool -genkey -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -dname "CN=Android Debug" -keyalg RSA -validity 10000 -noprompt
+
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
