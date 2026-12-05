@@ -168,7 +168,15 @@ fun AuthScreen(
                     errorMessage = null
                     scope.launch {
                         try {
-                            val clientId = context.getString(R.string.default_web_client_id)
+                            val clientIdResourceId = context.resources.getIdentifier(
+                                "default_web_client_id",
+                                "string",
+                                context.packageName
+                            )
+                            if (clientIdResourceId == 0) {
+                                throw IllegalStateException("إعدادات تسجيل الدخول بجوجل غير مكتملة في نسخة التطبيق")
+                            }
+                            val clientId = context.getString(clientIdResourceId)
                             val googleIdOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId)
                                 .build()
                             val request = GetCredentialRequest.Builder()
