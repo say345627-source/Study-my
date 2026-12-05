@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "User": {
+      "collection": "users",
+      "fields": {
+        "id": "string",
+        "name": "string",
+        "email": "string",
+        "grade": "string",
+        "role": "string"
+      }
+    },
+    "Subject": {
+      "collection": "subjects",
+      "fields": {
+        "id": "string",
+        "name": "string",
+        "grade": "string"
+      }
+    },
+    "Video": {
+      "collection": "videos",
+      "fields": {
+        "id": "string",
+        "title": "string",
+        "youtubeUrl": "string",
+        "subjectId": "string",
+        "grade": "string"
+      }
+    },
+    "Progress": {
+      "collection": "progress",
+      "fields": {
+        "userId": "string",
+        "videoId": "string",
+        "completed": "boolean"
+      }
+    }
+  }
+}

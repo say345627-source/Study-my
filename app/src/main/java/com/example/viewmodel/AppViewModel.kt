@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 private val Context.dataStore by preferencesDataStore(name = "user_prefs")
 
@@ -88,6 +89,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val existing = dao.getUserByEmail(email)
         val isOwner = (email == "abdallhtaktok@gmail.com")
         val role = if (isOwner) "teacher" else "student"
+
+        try {
+            val dbId = getApplication<Application>().applicationContext.getString(com.example.R.string.firestore_database_id)
+            val db = com.google.firebase.firestore.FirebaseFirestore.getInstance(dbId)
+            val userMap = mapOf(
+                "email" to email,
+                "name" to name,
+                "grade" to grade,
+                "role" to role
+            )
+            db.collection("users").document(email).set(userMap).await()
+        } catch (_: Exception) {}
 
         if (existing != null) {
             val updated = existing.copy(grade = grade, role = role)

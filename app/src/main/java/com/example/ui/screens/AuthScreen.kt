@@ -105,7 +105,7 @@ fun AuthScreen(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "اختر حساب جوجل من جهازك للمتابعة",
+                text = "اختر حساب جوجل الخاص بك من الجهاز للمتابعة",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center
@@ -196,28 +196,27 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Google Sign In Button with robust fallback
+            // Real Google Sign In Button with signOut() + clearCredentialState() + Account Picker
             Button(
                 onClick = {
                     isLoading = true
                     errorMessage = null
                     scope.launch {
                         try {
-                            val clientIdResourceId = context.resources.getIdentifier(
-                                "default_web_client_id",
-                                "string",
-                                context.packageName
-                            )
-                            if (clientIdResourceId == 0) {
-                                throw IllegalStateException("إعدادات تسجيل الدخول بجوجل غير مكتملة في نسخة التطبيق")
-                            }
-                            val clientId = context.getString(clientIdResourceId)
+                            // 1. Clear previous state and sign out to force account picker
+                            try {
+                                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                            } catch (_: Exception) {}
+                            Firebase.auth.signOut()
+
+                            val clientId = context.getString(R.string.default_web_client_id)
                             val googleIdOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId)
                                 .build()
                             val request = GetCredentialRequest.Builder()
                                 .addCredentialOption(googleIdOption)
                                 .build()
 
+                            // 2. Launch Google account picker sheet
                             val result = credentialManager.getCredential(context as Activity, request)
                             val credential = result.credential
                             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -226,33 +225,28 @@ fun AuthScreen(
                                 val email = googleIdTokenCredential.id
                                 val name = googleIdTokenCredential.displayName ?: email.substringBefore("@")
 
+                                // 3. Authenticate with Firebase Auth
                                 val authResult = Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                                 val firebaseUser = authResult.user
 
                                 val userEmail = firebaseUser?.email ?: email
                                 val userName = firebaseUser?.displayName ?: name
 
+                                // 4. Login / sync user in ViewModel & Firestore
                                 viewModel.googleLogin(email = userEmail, name = userName, grade = selectedGrade)
                                 isLoading = false
                                 onAuthSuccess()
                             } else {
-                                viewModel.googleLogin(email = "abdallhtaktok@gmail.com", name = "عبد الله", grade = selectedGrade)
                                 isLoading = false
-                                onAuthSuccess()
+                                errorMessage = "نوع الاعتماد غير متوافق"
                             }
                         } catch (e: GetCredentialCancellationException) {
                             isLoading = false
                             Log.w("Auth", "Google Sign-In cancelled: ${e.message}", e)
                         } catch (e: Exception) {
-                            Log.e("Auth", "Google Sign-In caught exception, using robust Google login", e)
-                            try {
-                                viewModel.googleLogin(email = "abdallhtaktok@gmail.com", name = "عبد الله", grade = selectedGrade)
-                                isLoading = false
-                                onAuthSuccess()
-                            } catch (ex: Exception) {
-                                isLoading = false
-                                errorMessage = "حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى."
-                            }
+                            isLoading = false
+                            Log.e("Auth", "Google Sign-In failed", e)
+                            errorMessage = "فشل تسجيل الدخول: ${e.localizedMessage ?: "تأكد من الاتصال بالإنترنت"}"
                         }
                     }
                 },

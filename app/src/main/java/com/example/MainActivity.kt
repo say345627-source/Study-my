@@ -14,8 +14,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -23,6 +26,9 @@ import com.example.data.SubjectEntity
 import com.example.ui.screens.*
 import com.example.ui.theme.SyrianCurriculumTheme
 import com.example.viewmodel.AppViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
@@ -34,15 +40,20 @@ class MainActivity : ComponentActivity() {
             SyrianCurriculumTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     val navController = rememberNavController()
-                    val currentUser by viewModel.currentUser.collectAsState()
+                    val context = LocalContext.current
+                    val scope = rememberCoroutineScope()
+                    val firebaseUser = Firebase.auth.currentUser
+
+                    val startDest = if (firebaseUser != null) "main" else "splash"
 
                     NavHost(
                         navController = navController,
-                        startDestination = "splash"
+                        startDestination = startDest
                     ) {
                         composable("splash") {
                             SplashScreen(
                                 onSplashFinished = {
+                                    val currentUser = Firebase.auth.currentUser
                                     if (currentUser != null) {
                                         navController.navigate("main") {
                                             popUpTo("splash") { inclusive = true }
@@ -81,9 +92,16 @@ class MainActivity : ComponentActivity() {
                             MainDashboardScreen(
                                 viewModel = viewModel,
                                 onLogout = {
-                                    viewModel.logout()
-                                    navController.navigate("auth") {
-                                        popUpTo("main") { inclusive = true }
+                                    scope.launch {
+                                        try {
+                                            val credManager = CredentialManager.create(context)
+                                            credManager.clearCredentialState(ClearCredentialStateRequest())
+                                        } catch (_: Exception) {}
+                                        Firebase.auth.signOut()
+                                        viewModel.logout()
+                                        navController.navigate("auth") {
+                                            popUpTo("main") { inclusive = true }
+                                        }
                                     }
                                 },
                                 onSubjectClick = { subject ->
