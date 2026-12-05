@@ -209,7 +209,15 @@ fun AuthScreen(
                             } catch (_: Exception) {}
                             Firebase.auth.signOut()
 
-                            val clientId = context.getString(R.string.default_web_client_id)
+                            val clientIdResourceId = context.resources.getIdentifier(
+                                "default_web_client_id",
+                                "string",
+                                context.packageName
+                            )
+                            if (clientIdResourceId == 0) {
+                                throw IllegalStateException("إعدادات تسجيل الدخول بجوجل غير مكتملة")
+                            }
+                            val clientId = context.getString(clientIdResourceId)
                             val googleIdOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId)
                                 .build()
                             val request = GetCredentialRequest.Builder()
