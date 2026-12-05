@@ -1,11 +1,14 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayCircle
@@ -13,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,11 +30,15 @@ fun SubjectDetailScreen(
     subject: SubjectEntity,
     viewModel: AppViewModel,
     onBack: () -> Unit,
-    onVideoClick: (VideoEntity) -> Unit
+    onNavigateToAddVideo: () -> Unit
 ) {
     val videosFlow = remember(subject.id) { viewModel.getVideosForSubject(subject.id) }
     val videos by videosFlow.collectAsState(initial = emptyList())
     val progressList by viewModel.userProgress.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsState()
+
+    val context = LocalContext.current
+    val isOwner = currentUser?.email == "abdallhtaktok@gmail.com" || currentUser?.role == "teacher"
 
     Scaffold(
         topBar = {
@@ -45,6 +53,17 @@ fun SubjectDetailScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             )
+        },
+        floatingActionButton = {
+            if (isOwner) {
+                FloatingActionButton(
+                    onClick = onNavigateToAddVideo,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "إضافة فيديو")
+                }
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -86,7 +105,7 @@ fun SubjectDetailScreen(
 
             item {
                 Text(
-                    text = "قائمة دروس المادة",
+                    text = "قائمة دروس المادة (اضغط للانتقال إلى يوتيوب)",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -99,7 +118,13 @@ fun SubjectDetailScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onVideoClick(video) },
+                        .clickable {
+                            // Open YouTube externally
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(video.youtubeUrl))
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -133,16 +158,22 @@ fun SubjectDetailScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "المدة: ${video.duration}",
+                                text = "اضغط للمشاهدة على يوتيوب ↗",
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        if (isCompleted) {
-                            Text(
-                                text = "✔",
-                                fontSize = 18.sp,
-                                color = MaterialTheme.colorScheme.tertiary
+
+                        // Completion toggle button
+                        IconButton(
+                            onClick = {
+                                viewModel.toggleVideoCompletion(video.id, !isCompleted)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Toggle Complete",
+                                tint = if (isCompleted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
                             )
                         }
                     }

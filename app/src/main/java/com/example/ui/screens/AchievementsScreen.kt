@@ -29,6 +29,7 @@ fun AchievementsScreen(
     val badges by viewModel.badges.collectAsState(initial = emptyList())
 
     val completedCount = progressList.count { it.completed }
+    val streakDays = if (completedCount > 0) completedCount else 0
 
     LazyColumn(
         modifier = Modifier
@@ -84,7 +85,7 @@ fun AchievementsScreen(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "5 أيام",
+                            text = "$streakDays أيام",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface

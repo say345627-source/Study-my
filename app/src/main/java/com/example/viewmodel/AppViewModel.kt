@@ -84,6 +84,40 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return Result.failure(Exception("فشل إنشاء الحساب"))
     }
 
+    suspend fun googleLogin(email: String, name: String, grade: String): Result<UserEntity> {
+        val existing = dao.getUserByEmail(email)
+        val isOwner = (email == "abdallhtaktok@gmail.com")
+        val role = if (isOwner) "teacher" else "student"
+
+        if (existing != null) {
+            val updated = existing.copy(grade = grade, role = role)
+            dao.updateUser(updated)
+            _currentUser.value = updated
+            _currentGrade.value = grade
+            saveSession(updated.id)
+            loadProgress(updated.id)
+            return Result.success(updated)
+        } else {
+            val newUser = UserEntity(
+                name = name,
+                email = email,
+                password = "google_auth_secure",
+                grade = grade,
+                role = role
+            )
+            val id = dao.insertUser(newUser)
+            val created = dao.getUserById(id)
+            if (created != null) {
+                _currentUser.value = created
+                _currentGrade.value = grade
+                saveSession(created.id)
+                loadProgress(created.id)
+                return Result.success(created)
+            }
+        }
+        return Result.failure(Exception("فشل تسجيل الدخول بواسطة جوجل"))
+    }
+
     suspend fun login(email: String, pass: String): Result<UserEntity> {
         if (email.isBlank() || pass.isBlank()) {
             return Result.failure(Exception("الرجاء إدخال البريد وكلمة المرور"))
@@ -144,7 +178,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return dao.getVideosBySubject(subjectId)
     }
 
-    suspend fun addVideo(title: String, url: String, subjectId: String, grade: String, duration: String): Result<Unit> {
+    suspend fun addVideo(title: String, url: String, subjectId: String, grade: String): Result<Unit> {
         if (title.isBlank() || url.isBlank()) {
             return Result.failure(Exception("الرجاء إدخال عنوان الرابط واسم الفيديو"))
         }
@@ -157,7 +191,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             youtubeId = youtubeId,
             subjectId = subjectId,
             grade = grade,
-            duration = duration,
+            duration = "",
             orderIndex = 99
         )
         dao.insertVideo(video)

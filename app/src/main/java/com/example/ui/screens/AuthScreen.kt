@@ -1,59 +1,47 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.util.Log
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.credentials.*
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.example.R
 import com.example.viewmodel.AppViewModel
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+import com.google.firebase.Firebase
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @Composable
 fun AuthScreen(
     viewModel: AppViewModel,
     onAuthSuccess: () -> Unit
 ) {
-    var isLoginTab by remember { mutableStateOf(true) }
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     var selectedGrade by remember { mutableStateOf("9th") } // "9th" or "baccalaureate"
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var showForgotDialog by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
-    if (showForgotDialog) {
-        AlertDialog(
-            onDismissRequest = { showForgotDialog = false },
-            title = { Text("استعادة كلمة المرور") },
-            text = { Text("أدخل بريدك الإلكتروني وسنرسل لك تعليمات إعادة تعيين كلمة المرور.") },
-            confirmButton = {
-                TextButton(onClick = { showForgotDialog = false }) {
-                    Text("إرسال")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showForgotDialog = false }) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
+    val credentialManager = remember { CredentialManager.create(context) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -70,224 +58,183 @@ fun AuthScreen(
                 imageVector = Icons.Default.School,
                 contentDescription = "Logo",
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(72.dp)
+                modifier = Modifier.size(80.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = if (isLoginTab) "تسجيل الدخول" else "إنشاء حساب جديد",
+                text = "مرحباً بك في منهاج سوريا",
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "اختر حساب جوجل من جهازك للمتابعة",
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center
+            )
 
-            // Tabs
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Text(
+                text = "اختر مرحلتك الدراسية:",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Box(
+                Card(
+                    onClick = { selectedGrade = "9th" },
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(if (isLoginTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { isLoginTab = true; errorMessage = null },
-                    contentAlignment = Alignment.Center
+                        .height(90.dp)
+                        .testTag("grade_9_card"),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selectedGrade == "9th")
+                            MaterialTheme.colorScheme.primaryContainer
+                        else
+                            MaterialTheme.colorScheme.surface
+                    ),
+                    border = if (selectedGrade == "9th")
+                        androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    else null
                 ) {
-                    Text(
-                        text = "تسجيل الدخول",
-                        color = if (isLoginTab) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(if (!isLoginTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { isLoginTab = false; errorMessage = null },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "حساب جديد",
-                        color = if (!isLoginTab) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (!isLoginTab) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("الاسم الكامل") },
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("name_input"),
-                    shape = RoundedCornerShape(16.dp),
-                    singleLine = true
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("البريد الإلكتروني") },
-                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("email_input"),
-                shape = RoundedCornerShape(16.dp),
-                singleLine = true
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("كلمة المرور") },
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("password_input"),
-                shape = RoundedCornerShape(16.dp),
-                singleLine = true
-            )
-
-            if (!isLoginTab) {
-                Spacer(modifier = Modifier.height(20.dp))
-                Text(
-                    text = "اختر المرحلة الدراسية:",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.align(Alignment.Start)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Ninth grade card
-                    Card(
-                        onClick = { selectedGrade = "9th" },
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(80.dp)
-                            .testTag("grade_9_card"),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (selectedGrade == "9th")
-                                MaterialTheme.colorScheme.primaryContainer
-                            else
-                                MaterialTheme.colorScheme.surface
-                        ),
-                        border = if (selectedGrade == "9th")
-                            androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                        else null
+                            .fillMaxSize()
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text("🎒", fontSize = 22.sp)
-                            Text("الصف التاسع", fontWeight = FontWeight.Bold)
-                        }
+                        Text("🎒", fontSize = 24.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("الصف التاسع", fontWeight = FontWeight.Bold)
                     }
+                }
 
-                    // Baccalaureate card
-                    Card(
-                        onClick = { selectedGrade = "baccalaureate" },
+                Card(
+                    onClick = { selectedGrade = "baccalaureate" },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(90.dp)
+                        .testTag("grade_bac_card"),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selectedGrade == "baccalaureate")
+                            MaterialTheme.colorScheme.primaryContainer
+                        else
+                            MaterialTheme.colorScheme.surface
+                    ),
+                    border = if (selectedGrade == "baccalaureate")
+                        androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    else null
+                ) {
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(80.dp)
-                            .testTag("grade_bac_card"),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (selectedGrade == "baccalaureate")
-                                MaterialTheme.colorScheme.primaryContainer
-                            else
-                                MaterialTheme.colorScheme.surface
-                        ),
-                        border = if (selectedGrade == "baccalaureate")
-                            androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                        else null
+                            .fillMaxSize()
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text("🎓", fontSize = 22.sp)
-                            Text("البكالوريا", fontWeight = FontWeight.Bold)
-                        }
+                        Text("🎓", fontSize = 24.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("البكالوريا", fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             if (errorMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = errorMessage!!,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(40.dp))
 
+            // Google Sign In Button with Credential Manager Google Account Chooser
             Button(
                 onClick = {
+                    isLoading = true
+                    errorMessage = null
                     scope.launch {
-                        if (isLoginTab) {
-                            val res = viewModel.login(email, password)
-                            if (res.isSuccess) {
+                        try {
+                            val clientId = context.getString(R.string.default_web_client_id)
+                            val googleIdOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId)
+                                .build()
+                            val request = GetCredentialRequest.Builder()
+                                .addCredentialOption(googleIdOption)
+                                .build()
+
+                            val result = credentialManager.getCredential(context as Activity, request)
+                            val credential = result.credential
+                            if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                                val token = googleIdTokenCredential.idToken
+                                val email = googleIdTokenCredential.id
+                                val name = googleIdTokenCredential.displayName ?: email.substringBefore("@")
+
+                                // Sign in with Firebase Auth
+                                val authResult = Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                                val firebaseUser = authResult.user
+
+                                val userEmail = firebaseUser?.email ?: email
+                                val userName = firebaseUser?.displayName ?: name
+
+                                // Save/Sync in local DB & ViewModel
+                                viewModel.googleLogin(email = userEmail, name = userName, grade = selectedGrade)
+                                isLoading = false
                                 onAuthSuccess()
                             } else {
-                                errorMessage = res.exceptionOrNull()?.message
+                                isLoading = false
+                                errorMessage = "نوع الاعتماد غير متوافق"
                             }
-                        } else {
-                            val res = viewModel.register(name, email, password, selectedGrade)
-                            if (res.isSuccess) {
-                                onAuthSuccess()
-                            } else {
-                                errorMessage = res.exceptionOrNull()?.message
-                            }
+                        } catch (e: GetCredentialCancellationException) {
+                            isLoading = false
+                            Log.w("Auth", "Google Sign-In cancelled: ${e.message}", e)
+                        } catch (e: Exception) {
+                            isLoading = false
+                            Log.e("Auth", "Google Sign-In failed", e)
+                            errorMessage = "فشل تسجيل الدخول: ${e.localizedMessage ?: "تأكد من الاتصال أو إعدادات جوجل"}"
                         }
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("auth_submit_button"),
-                shape = RoundedCornerShape(16.dp)
+                    .height(54.dp)
+                    .testTag("google_signin_button"),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                enabled = !isLoading
             ) {
-                Text(
-                    text = if (isLoginTab) "تسجيل الدخول" else "إنشاء الحساب",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            if (isLoginTab) {
-                Spacer(modifier = Modifier.height(12.dp))
-                TextButton(onClick = { showForgotDialog = true }) {
-                    Text("نسيت كلمة المرور؟", color = MaterialTheme.colorScheme.primary)
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text("G", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "اختيار حساب جوجل من الجهاز",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

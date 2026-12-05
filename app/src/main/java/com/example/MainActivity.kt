@@ -20,7 +20,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.data.SubjectEntity
-import com.example.data.VideoEntity
 import com.example.ui.screens.*
 import com.example.ui.theme.SyrianCurriculumTheme
 import com.example.viewmodel.AppViewModel
@@ -36,8 +35,6 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     val navController = rememberNavController()
                     val currentUser by viewModel.currentUser.collectAsState()
-
-                    var showOnboarding by remember { mutableStateOf(false) }
 
                     NavHost(
                         navController = navController,
@@ -94,9 +91,6 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onNavigateToAddVideo = {
                                     navController.navigate("add_video")
-                                },
-                                onVideoClick = { video ->
-                                    navController.navigate("video_player/${video.id}")
                                 }
                             )
                         }
@@ -113,30 +107,10 @@ class MainActivity : ComponentActivity() {
                                 subject = subject,
                                 viewModel = viewModel,
                                 onBack = { navController.popBackStack() },
-                                onVideoClick = { video ->
-                                    navController.navigate("video_player/${video.id}")
+                                onNavigateToAddVideo = {
+                                    navController.navigate("add_video")
                                 }
                             )
-                        }
-
-                        composable(
-                            route = "video_player/{videoId}",
-                            arguments = listOf(navArgument("videoId") { type = NavType.StringType })
-                        ) { backStackEntry ->
-                            val videoId = backStackEntry.arguments?.getString("videoId") ?: ""
-                            // fetch video
-                            var video by remember { mutableStateOf<VideoEntity?>(null) }
-                            LaunchedEffect(videoId) {
-                                video = com.example.data.AppDatabase.getDatabase(applicationContext).appDao().getVideoById(videoId)
-                            }
-
-                            if (video != null) {
-                                VideoPlayerScreen(
-                                    video = video!!,
-                                    viewModel = viewModel,
-                                    onBack = { navController.popBackStack() }
-                                )
-                            }
                         }
 
                         composable("add_video") {
@@ -157,8 +131,7 @@ fun MainDashboardScreen(
     viewModel: AppViewModel,
     onLogout: () -> Unit,
     onSubjectClick: (SubjectEntity) -> Unit,
-    onNavigateToAddVideo: () -> Unit,
-    onVideoClick: (VideoEntity) -> Unit
+    onNavigateToAddVideo: () -> Unit
 ) {
     val currentUser by viewModel.currentUser.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }

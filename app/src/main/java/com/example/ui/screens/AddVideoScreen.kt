@@ -28,13 +28,12 @@ fun AddVideoScreen(
     var selectedGrade by remember { mutableStateOf("9th") }
     var subjects by remember { mutableStateOf<List<SubjectEntity>>(emptyList()) }
     var selectedSubjectId by remember { mutableStateOf("") }
-    var duration by remember { mutableStateOf("20 دقيقة") }
     var message by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(selectedGrade) {
-        val list = viewModel.subjects.first() // or specific query
+        val list = viewModel.subjects.first()
         subjects = list.filter { it.grade == selectedGrade }
         if (subjects.isNotEmpty() && (selectedSubjectId.isEmpty() || subjects.none { it.id == selectedSubjectId })) {
             selectedSubjectId = subjects.first().id
@@ -124,7 +123,6 @@ fun AddVideoScreen(
                 fontWeight = FontWeight.SemiBold
             )
 
-            // Subject selection chips / buttons
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 subjects.forEach { subject ->
                     OutlinedButton(
@@ -138,15 +136,6 @@ fun AddVideoScreen(
                     }
                 }
             }
-
-            OutlinedTextField(
-                value = duration,
-                onValueChange = { duration = it },
-                label = { Text("مدة الدرس (مثال: 25 دقيقة)") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                singleLine = true
-            )
 
             if (message != null) {
                 Text(
@@ -165,7 +154,7 @@ fun AddVideoScreen(
                         return@Button
                     }
                     scope.launch {
-                        val res = viewModel.addVideo(title, youtubeUrl, selectedSubjectId, selectedGrade, duration)
+                        val res = viewModel.addVideo(title, youtubeUrl, selectedSubjectId, selectedGrade)
                         if (res.isSuccess) {
                             message = "تمت إضافة الفيديو بنجاح! ✔"
                             title = ""
