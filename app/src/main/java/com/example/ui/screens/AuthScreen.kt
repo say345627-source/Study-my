@@ -29,6 +29,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
@@ -203,6 +204,9 @@ fun AuthScreen(
                     errorMessage = null
                     scope.launch {
                         try {
+                            if (FirebaseApp.getApps(context).isEmpty()) {
+                                throw IllegalStateException("تسجيل الدخول بجوجل غير مهيأ بعد. التطبيق سيفتح، لكن يلزم إعداد Firebase لتسجيل الدخول.")
+                            }
                             // 1. Clear previous state and sign out to force account picker
                             try {
                                 credentialManager.clearCredentialState(ClearCredentialStateRequest())
