@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +27,7 @@ fun SubjectDetailScreen(
     subject: SubjectEntity,
     viewModel: AppViewModel,
     onBack: () -> Unit,
+    onVideoClick: (VideoEntity) -> Unit,
     onNavigateToAddVideo: () -> Unit
 ) {
     val videosFlow = remember(subject.id) { viewModel.getVideosForSubject(subject.id) }
@@ -37,7 +35,6 @@ fun SubjectDetailScreen(
     val progressList by viewModel.userProgress.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
 
-    val context = LocalContext.current
     val isOwner = currentUser?.email == "abdallhtaktok@gmail.com" || currentUser?.role == "teacher"
 
     Scaffold(
@@ -105,7 +102,7 @@ fun SubjectDetailScreen(
 
             item {
                 Text(
-                    text = "قائمة دروس المادة (اضغط للانتقال إلى يوتيوب)",
+                    text = "قائمة دروس المادة (مشاهدة داخل التطبيق)",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -119,11 +116,7 @@ fun SubjectDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            // Open YouTube externally
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(video.youtubeUrl))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
+                            onVideoClick(video)
                         },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -158,7 +151,7 @@ fun SubjectDetailScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "اضغط للمشاهدة على يوتيوب ↗",
+                                text = "اضغط للمشاهدة داخل التطبيق 🎬",
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )

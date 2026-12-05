@@ -216,11 +216,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun extractYouTubeId(url: String): String? {
-        val pattern = "(?<=watch\\?v=|/videos/|embed\\/|youtu\\.be\\/|\\/v\\/|\\/e\\/|watch\\?v%3D|watch\\?feature=player_embedded&v=|%2Fvideos%2F|embed%‌​2F|youtu\\.be%2F)[^#\\&\\?\\n]*"
-        val compiledPattern = java.util.regex.Pattern.compile(pattern)
-        val matcher = compiledPattern.matcher(url)
-        if (matcher.find()) {
-            return matcher.group()
+        val patterns = listOf(
+            "(?<=watch\\?v=|/videos/|embed\\/|shorts\\/|youtu\\.be\\/|\\/v\\/|\\/e\\/)[^#\\&\\?\\n]*",
+            "v=([a-zA-Z0-9_-]{11})",
+            "youtu\\.be/([a-zA-Z0-9_-]{11})"
+        )
+        for (p in patterns) {
+            val matcher = java.util.regex.Pattern.compile(p).matcher(url)
+            if (matcher.find()) {
+                val group = try {
+                    if (matcher.groupCount() >= 1) matcher.group(1) else matcher.group()
+                } catch (_: Exception) {
+                    matcher.group()
+                }
+                if (!group.isNullOrBlank() && group.length >= 10) return group.take(11)
+            }
         }
         return if (url.length >= 11) url.takeLast(11) else null
     }
