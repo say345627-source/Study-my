@@ -28,6 +28,7 @@ import com.example.ui.screens.*
 import com.example.ui.theme.SyrianCurriculumTheme
 import com.example.viewmodel.AppViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     val context = LocalContext.current
                     val scope = rememberCoroutineScope()
-                    val firebaseUser = Firebase.auth.currentUser
+                    val firebaseUser = if (FirebaseApp.getApps(context).isNotEmpty()) Firebase.auth.currentUser else null
 
                     val startDest = if (firebaseUser != null) "main" else "splash"
 
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
                         composable("splash") {
                             SplashScreen(
                                 onSplashFinished = {
-                                    val currentUser = Firebase.auth.currentUser
+                                    val currentUser = if (FirebaseApp.getApps(context).isNotEmpty()) Firebase.auth.currentUser else null
                                     if (currentUser != null) {
                                         navController.navigate("main") {
                                             popUpTo("splash") { inclusive = true }
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
                                             val credManager = CredentialManager.create(context)
                                             credManager.clearCredentialState(ClearCredentialStateRequest())
                                         } catch (_: Exception) {}
-                                        Firebase.auth.signOut()
+                                        if (FirebaseApp.getApps(context).isNotEmpty()) Firebase.auth.signOut()
                                         viewModel.logout()
                                         navController.navigate("auth") {
                                             popUpTo("main") { inclusive = true }
