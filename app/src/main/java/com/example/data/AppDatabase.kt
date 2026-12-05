@@ -51,42 +51,41 @@ abstract class AppDatabase : RoomDatabase() {
             val sub9th5 = SubjectEntity("french_9", "اللغة الفرنسية", "9th", "translate", "#EC4899", "منهاج اللغة الفرنسية للصف التاسع مع القواعد والترجمة")
             val sub9th6 = SubjectEntity("social_9", "الاجتماعيات (تاريخ وجغرافيا)", "9th", "public", "#8B5CF6", "التاريخ والوطنية والجغرافيا للصف التاسع الأساسي")
 
-            // Seed Subjects for Baccalaureate (البكالوريا - العلمي والأدبي)
-            val subBac1 = SubjectEntity("math_bac", "الرياضيات (بكالوريا)", "9th", "calculate", "#5B5FEF", "التفاضل والتكامل، الاحتمالات، العقدية، الأشعة والجداءات") // Note: grade = "baccalaureate"
-            val subBac2 = SubjectEntity("physics_bac", "الفيزياء (بكالوريا)", "9th", "bolt", "#14B8A6", "الكهرباء، الأمواج، الميكانيك والنووية بشرح مفصل")
-            val subBac3 = SubjectEntity("chemistry_bac", "الكيمياء (بكالوريا)", "9th", "science", "#10B981", "سرعة التفاعل، التوازن الكيميائي، الحموض والأملاح")
-            val subBac4 = SubjectEntity("biology_bac", "العلوم الطبيعية (بكالوريا)", "9th", "eco", "#F97316", "التكاثر، الوراثة، العصبية والتنسيق الهرموني")
-            val subBac5 = SubjectEntity("arabic_bac", "اللغة العربية (بكالوريا)", "9th", "menu_book", "#3B82F6", "النصوص الأدبية، القواعد، العروض، التعبير والإملاء")
-            val subBac6 = SubjectEntity("english_bac", "اللغة الإنجليزية (بكالوريا)", "9th", "language", "#EF4444", "القطع الاستيعابية، القواعد، الكتابة والقواعد الامتحانية")
+            // Seed Subjects for Baccalaureate (البكالوريا السورية - علمي وأدبي)
+            val subBac1 = SubjectEntity("math_bac", "الرياضيات", "baccalaureate", "calculate", "#5B5FEF", "التفاضل والتكامل، الاحتمالات، العقدية، الأشعة والجداءات")
+            val subBac2 = SubjectEntity("physics_bac", "الفيزياء", "baccalaureate", "bolt", "#14B8A6", "الكهرباء، الأمواج، الميكانيك والنووية بشرح مفصل")
+            val subBac3 = SubjectEntity("chemistry_bac", "الكيمياء", "baccalaureate", "science", "#10B981", "سرعة التفاعل، التوازن الكيميائي، الحموض والأملاح")
+            val subBac4 = SubjectEntity("biology_bac", "العلوم الطبيعية", "baccalaureate", "eco", "#F97316", "التكاثر، الوراثة، العصبية والتنسيق الهرموني")
+            val subBac5 = SubjectEntity("arabic_bac", "اللغة العربية", "baccalaureate", "menu_book", "#3B82F6", "النصوص الأدبية، القواعد، العروض، التعبير والإملاء")
+            val subBac6 = SubjectEntity("english_bac", "اللغة الإنجليزية", "baccalaureate", "language", "#EF4444", "القطع الاستيعابية، القواعد، الكتابة والقواعد الامتحانية")
+            val subBac7 = SubjectEntity("french_bac", "اللغة الفرنسية", "baccalaureate", "translate", "#EC4899", "منهاج البكالوريا للغة الفرنسية مع القواعد والموضوعات")
+            val subBac8 = SubjectEntity("philosophy_bac", "الفلسفة وعلم الاجتماع", "baccalaureate", "psychology", "#8B5CF6", "منهاج الفلسفة والمنطق وعلم النفس والاجتماع")
+            val subBac9 = SubjectEntity("history_bac", "التاريخ", "baccalaureate", "history", "#F59E0B", "التاريخ الحديث والمعاصر للبكالوريا")
+            val subBac10 = SubjectEntity("religion_bac", "التربية الإسلامية / الديانة", "baccalaureate", "menu_book", "#22C55E", "القرآن الكريم، الفقه، السيرة والأحكام")
 
-            // Re-assign correct grade tag for Baccalaureate subjects
-            val correctedSubBac1 = subBac1.copy(grade = "baccalaureate")
-            val correctedSubBac2 = subBac2.copy(grade = "baccalaureate")
-            val correctedSubBac3 = subBac3.copy(grade = "baccalaureate")
-            val correctedSubBac4 = subBac4.copy(grade = "baccalaureate")
-            val correctedSubBac5 = subBac5.copy(grade = "baccalaureate")
-            val correctedSubBac6 = subBac6.copy(grade = "baccalaureate")
-
-            dao.insertSubjects(listOf(sub9th1, sub9th2, sub9th3, sub9th4, sub9th5, sub9th6, correctedSubBac1, correctedSubBac2, correctedSubBac3, correctedSubBac4, correctedSubBac5, correctedSubBac6))
+            dao.insertSubjects(listOf(
+                sub9th1, sub9th2, sub9th3, sub9th4, sub9th5, sub9th6,
+                subBac1, subBac2, subBac3, subBac4, subBac5, subBac6, subBac7, subBac8, subBac9, subBac10
+            ))
 
             // Seed Videos for 9th Grade Mathematics
-            val v1 = VideoEntity("v9_1", "مقدمة في الأعداد الحقيقية والجذور", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "18 دقيقة", 1)
-            val v2 = VideoEntity("v9_2", "حل المعادلات من الدرجة الأولى بمجهول واحد", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "22 دقيقة", 2)
-            val v3 = VideoEntity("v9_3", "الأشعة في المستوي والإحداثيات", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "25 دقيقة", 3)
-            val v4 = VideoEntity("v9_4", "الاشعة والانسحاب في الهندسة الفراغية", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "20 دقيقة", 4)
+            val v1 = VideoEntity("v9_1", "مقدمة في الأعداد الحقيقية والجذور", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "", 1)
+            val v2 = VideoEntity("v9_2", "حل المعادلات من الدرجة الأولى بمجهول واحد", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "", 2)
+            val v3 = VideoEntity("v9_3", "الأشعة في المستوي والإحداثيات", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "", 3)
+            val v4 = VideoEntity("v9_4", "الاشعة والانسحاب في الهندسة الفراغية", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_9", "9th", "", 4)
 
             // Seed Videos for 9th Grade Physics
-            val v9_p1 = VideoEntity("v9_p1", "القوى والتحريك في الفيزياء", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_9", "9th", "19 دقيقة", 1)
-            val v9_p2 = VideoEntity("v9_p2", "الضغط والسوائل الساكنة", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_9", "9th", "24 دقيقة", 2)
+            val v9_p1 = VideoEntity("v9_p1", "القوى والتحريك في الفيزياء", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_9", "9th", "", 1)
+            val v9_p2 = VideoEntity("v9_p2", "الضغط والسوائل الساكنة", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_9", "9th", "", 2)
 
             // Seed Videos for Baccalaureate Math
-            val vb_1 = VideoEntity("vb_1", "الأعداد العقدية الشكل الجبري والتربوي", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_bac", "baccalaureate", "30 دقيقة", 1)
-            val vb_2 = VideoEntity("vb_2", "التحويلات الهندسية في الأعداد العقدية", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_bac", "baccalaureate", "28 دقيقة", 2)
-            val vb_3 = VideoEntity("vb_3", "حساب المثلثات والجداء السلمي", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_bac", "baccalaureate", "35 دقيقة", 3)
+            val vb_1 = VideoEntity("vb_1", "الأعداد العقدية الشكل الجبري والتربوي", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_bac", "baccalaureate", "", 1)
+            val vb_2 = VideoEntity("vb_2", "التحويلات الهندسية في الأعداد العقدية", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_bac", "baccalaureate", "", 2)
+            val vb_3 = VideoEntity("vb_3", "حساب المثلثات والجداء السلمي", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "math_bac", "baccalaureate", "", 3)
 
             // Seed Videos for Baccalaureate Physics
-            val vbp_1 = VideoEntity("vbp_1", "الأمواج المستعرضة والطولية في النواس", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_bac", "baccalaureate", "32 دقيقة", 1)
-            val vbp_2 = VideoEntity("vbp_2", "الكهرباء التيار المتناوب الجيبي", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_bac", "baccalaureate", "40 دقيقة", 2)
+            val vbp_1 = VideoEntity("vbp_1", "الأمواج المستعرضة والطولية في النواس", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_bac", "baccalaureate", "", 1)
+            val vbp_2 = VideoEntity("vbp_2", "الكهرباء التيار المتناوب الجيبي", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ", "physics_bac", "baccalaureate", "", 2)
 
             dao.insertVideo(v1)
             dao.insertVideo(v2)
